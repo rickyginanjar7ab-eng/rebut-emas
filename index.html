@@ -164,10 +164,10 @@ details[open] summary{margin-bottom:8px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const c=$('c'),g=c.getContext('2d'),W=2400,H=1500;
+const c=$('c'),g=c.getContext('2d'),W=1500,H=900;
 const BANK=[["12 × 7 = ?",["74","84","94","82"],1],["Ibu kota Jawa Barat?",["Bandung","Bogor","Cirebon","Bekasi"],0],["√144 = ?",["10","11","12","14"],2],["Proklamasi RI tahun?",["1943","1945","1949","1950"],1]];
 const COL=['#d64541','#3d8bfd','#4caf6a','#e7a128','#a96bd8','#e56b9f'];
-const I=[[1200,750,170],[600,380,110],[1800,380,110],[600,1120,110],[1800,1120,110],[1200,220,100],[1200,1280,100]].map(([x,y,r])=>({x,y,r,gold:0}));
+const I=[[750,450,180],[750,90,70],[750,810,70]].map(([x,y,r])=>({x,y,r,gold:0}));
 let P=[],B=[],D={},me,run=false,info={},deck=[],qi=0,lock=false,keys={},drag,cam={x:0,y:0},last=0,t=0,TEAM=true,busy=false,chest=null,au;
 const say=s=>$('msg').textContent=s;
 function beep(f,d=.12){try{au=au||new AudioContext();const o=au.createOscillator(),v=au.createGain();o.type='triangle';o.frequency.value=f;v.gain.value=.12;v.gain.exponentialRampToValueAtTime(.001,au.currentTime+d);o.connect(v);v.connect(au.destination);o.start();o.stop(au.currentTime+d)}catch(e){}}
@@ -214,8 +214,8 @@ function hurt(n,by){
 }
 // badai dan kraken dihitung dari waktu game, jadi sama di semua perangkat
 function hazards(e){
- const k=Math.floor(e/40),storm={x:W/2+Math.sin(e/17)*800,y:H/2+Math.cos(e/11)*500,r:220};
- const kr=e>30&&e%40<12?{x:500+(k*617)%1400,y:300+(k*389)%900,r:110}:null;
+ const k=Math.floor(e/40),storm={x:W/2+Math.sin(e/17)*450,y:H/2+Math.cos(e/11)*300,r:130};
+ const kr=e>30&&e%40<12?{x:300+(k*617)%900,y:200+(k*389)%500,r:110}:null;
  return{storm,kr};
 }
 function update(dt){
@@ -226,11 +226,11 @@ function update(dt){
  move(me,dx,dy,!me.ship&&dist(me,hz.storm)<hz.storm.r?dt*.55:dt);
  if(hz.kr&&!me.ship&&dist(me,hz.kr)<hz.kr.r){hurt(35);me.inv=Math.max(me.inv,1.5);say('Kraken menyerang!')}
  const isle=me.isle;
- if(me.ship&&!busy&&isle.gold>0&&me.gold<10&&dist(me,isle)<isle.r*.6&&(me.dig+=dt)>.7){
+ if(me.ship&&!busy&&isle.gold>0&&me.gold<10&&(me.dig+=dt)>.5){
   me.dig=0;busy=true;
   ref.child('emas/'+I.indexOf(isle)).transaction(v=>v===null?v:v>0?v-1:undefined,(er,ok)=>{busy=false;if(ok){me.gold++;beep(600,.06)}});
  }
- if(!me.ship&&me.gold&&dist(me,h)<110){me.score+=me.gold*10;say('Emas disetor! +'+me.gold*10);me.gold=0;beep(990,.3)}
+ if(!me.ship&&me.gold&&dist(me,h)<130){me.score+=me.gold*10;say('Emas disetor! +'+me.gold*10);me.gold=0;beep(990,.3)}
  for(const k in D)if(me.gold<10&&dist(me,D[k])<35){let got=0;const room=10-me.gold;delete D[k];
   ref.child('jatuh/'+k).transaction(v=>{got=0;if(!v)return v;got=Math.min(v.v,room);return v.v>got?{...v,v:v.v-got}:null},(er,ok)=>{if(ok)me.gold=Math.min(10,me.gold+got)})}
  if(t<60&&!chest&&me.ship&&dist(me,I[0])<70){
@@ -250,7 +250,7 @@ function draw(){
  const e=(now()-T0)/1000,hz=hazards(e);
  cam.x=Math.max(0,Math.min(W-900,me.x-450));cam.y=Math.max(0,Math.min(H-560,me.y-280));
  g.fillStyle='#1d6f8a';g.fillRect(0,0,900,560);g.save();g.translate(-cam.x,-cam.y);
- for(const cc of TEAM?[0,1]:[0,1,2,3,4,5]){const h=home(cc);g.globalAlpha=.35;circle(h.x,h.y,110,COL[cc]);g.globalAlpha=1}
+ for(const cc of TEAM?[0,1]:[0,1,2,3,4,5]){const h=home(cc);g.globalAlpha=.35;circle(h.x,h.y,130,COL[cc]);g.globalAlpha=1;text('PELABUHAN',h.x,h.y+90)}
  for(const s of I){circle(s.x,s.y,s.r+12,'#7cc4cf');circle(s.x,s.y,s.r,'#e8cf8e');circle(s.x,s.y,s.r*.6,'#7fa852');text('🪙 '+s.gold,s.x,s.y+s.r*.4)}
  if(t<60&&!chest)text('🧰 HARTA RAKSASA (berdua)',I[0].x,I[0].y);
  for(const k in D){circle(D[k].x,D[k].y,11,'#ffd447');text(D[k].v,D[k].x,D[k].y-15)}
@@ -261,6 +261,7 @@ function draw(){
  if(hz.kr){circle(hz.kr.x,hz.kr.y,hz.kr.r,'rgba(90,20,90,.45)');text('🐙 KRAKEN',hz.kr.x,hz.kr.y)}
  circle(hz.storm.x,hz.storm.y,hz.storm.r,'rgba(40,45,60,.45)');text('⛈ BADAI',hz.storm.x,hz.storm.y);
  g.restore();
+ guide();
  $('hud').textContent='⏱ '+Math.ceil(t)+' · '+(TEAM?'Merah '+total(0)+' | Biru '+total(1)+' · kamu '+(me.c%2?'Biru':'Merah'):'Skor '+me.score)+' · 💣 '+me.ammo+' · ❤ '+me.hp+' · 🪙 '+me.gold+'/10';
 }
 function loop(n){if(!run)return;const dt=Math.min(.05,(n-last)/1000);last=n;update(dt);if(!run)return;draw();requestAnimationFrame(loop)}
@@ -277,6 +278,24 @@ c.onpointerup=()=>{if(drag&&!drag.moved)shoot(drag.x+cam.x,drag.y+cam.y);drag=nu
 onkeydown=e=>{if(!run||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();keys[k]=1;if(k==='e'&&!e.repeat)toggle(me);if(k.startsWith('arrow'))e.preventDefault()};
 onkeyup=e=>keys[e.key.toLowerCase()]=0;
 $('act').onclick=()=>run&&toggle(me);
+
+function guide(){
+ const near=!me.ship&&I.some(s=>dist(me,s)<s.r+45);
+ $('act').textContent=me.ship?'⛵ NAIK KAPAL (E)':'⚓ TURUN CARI EMAS (E)';
+ $('act').style.opacity=(me.ship?dist(me,me.ship)<60:near)?1:.4;
+ let h;
+ if(me.ship)h=me.gold>=10?'Karung penuh! Kembali ke kapalmu':me.isle.gold<1?'Emas di pulau ini habis, naik kapal':'Menggali emas… kembali ke kapal kapan saja';
+ else if(me.gold)h=near?'Bawa emas ke PELABUHAN warnamu (atau turun lagi)':'Bawa emas ke PELABUHAN warnamu';
+ else h=near?'Tekan TURUN untuk mengambil emas':'Berlayar ke pulau tengah';
+ g.fillStyle='rgba(0,0,0,.6)';g.fillRect(0,524,900,36);text(h,450,547);
+ for(const p of P){if(p===me||team(p)===team(me))continue;
+  const x=p.x-cam.x,y=p.y-cam.y;if(x>0&&x<900&&y>0&&y<560)continue;
+  const a=Math.atan2(y-280,x-450);text('⚔ '+p.n,450+Math.cos(a)*360,280+Math.sin(a)*220)}
+ const k=.12,ox=710,oy=8;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(ox,oy,W*k,H*k);
+ for(const s of I)circle(ox+s.x*k,oy+s.y*k,s.r*k,s.gold?'#e8cf8e':'#777');
+ for(const p of P)circle(ox+p.x*k,oy+p.y*k,p===me?5:3.5,p===me?'#fff':COL[TEAM?p.c%2:p.c]);
+ text('v2 · pemain: '+P.length,ox+90,oy+H*k+16);
+}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function toggle(p){
  if(p.ship){ // awak naik kapal
