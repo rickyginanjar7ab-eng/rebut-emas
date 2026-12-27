@@ -170,7 +170,7 @@ const COL=['#d64541','#3d8bfd','#4caf6a','#e7a128','#a96bd8','#e56b9f'];
 const I=[[750,450,180],[750,90,70],[750,810,70]].map(([x,y,r])=>({x,y,r,gold:0}));
 let P=[],B=[],D={},me,run=false,info={},deck=[],qi=0,lock=false,keys={},drag,cam={x:0,y:0},last=0,t=0,TEAM=true,busy=false,chest=null,au;
 const say=s=>$('msg').textContent=s;
-function beep(f,d=.12){try{au=au||new AudioContext();const o=au.createOscillator(),v=au.createGain();o.type='triangle';o.frequency.value=f;v.gain.value=.12;v.gain.exponentialRampToValueAtTime(.001,au.currentTime+d);o.connect(v);v.connect(au.destination);o.start();o.stop(au.currentTime+d)}catch(e){}}
+function beep(f,d=.12){try{au=au||new AudioContext();au.resume();const o=au.createOscillator(),v=au.createGain();o.type='triangle';o.frequency.value=f;v.gain.value=.12;v.gain.exponentialRampToValueAtTime(.001,au.currentTime+d);o.connect(v);v.connect(au.destination);o.start();o.stop(au.currentTime+d)}catch(e){}}
 const team=p=>TEAM?p.c%2:p.id;
 const home=cc=>TEAM?{x:cc%2?W-100:100,y:H/2}:[{x:100,y:100},{x:W-100,y:100},{x:100,y:H-100},{x:W-100,y:H-100},{x:100,y:H/2},{x:W-100,y:H/2}][cc];
 function spawn(){const h=home(me.c);Object.assign(me,{x:h.x,y:h.y+Math.random()*90-45,ship:null,isle:null,gold:0,hp:100,dig:0,inv:3})}
@@ -210,6 +210,10 @@ function shoot(x,y){
 function hurt(n,by){
  if(me.inv>0)return;me.hp-=n;beep(220);const ko=me.hp<=0;
  if(by)ref.child('hit').push({f:by.id,k:ko?1:0,at:now()});
+ if(!ko&&me.gold){const v=Math.min(3,me.gold);me.gold-=v;let x=me.x,y=me.y;
+  if(me.ship){const k=70/Math.max(1,dist(me,me.isle));x+=(me.isle.x-x)*k;y+=(me.isle.y-y)*k}
+  else{const a=Math.random()*7;x+=Math.cos(a)*70;y+=Math.sin(a)*70;for(const o of I){const d=Math.hypot(x-o.x,y-o.y);if(d<o.r+16){x=o.x+(x-o.x)*(o.r+16)/(d||1);y=o.y+(y-o.y)*(o.r+16)/(d||1)}}}
+  ref.child('jatuh').push({x:Math.round(x),y:Math.round(y),v});say('Kena! '+v+' emasmu jatuh')}
  if(ko){me.md++;if(me.gold)ref.child('jatuh').push({x:Math.round(me.x),y:Math.round(me.y),v:me.gold});spawn();say('Kamu tumbang! Emasmu jatuh.')}
 }
 // badai dan kraken dihitung dari waktu game, jadi sama di semua perangkat
@@ -234,7 +238,7 @@ function update(dt){
  for(const k in D)if(me.gold<10&&dist(me,D[k])<35){let got=0;const room=10-me.gold;delete D[k];
   ref.child('jatuh/'+k).transaction(v=>{got=0;if(!v)return v;got=Math.min(v.v,room);return v.v>got?{...v,v:v.v-got}:null},(er,ok)=>{if(ok)me.gold=Math.min(10,me.gold+got)})}
  if(t<60&&!chest&&me.ship&&dist(me,I[0])<70){
-  const mate=P.find(p=>p!==me&&p.ship&&team(p)===team(me)&&dist(p,I[0])<70);
+  const mate=P.find(p=>p!==me&&p.ship&&(!TEAM||team(p)===team(me))&&dist(p,I[0])<70);
   if(mate){me.open=(me.open||0)+dt;say('Membuka harta berdua…');if(me.open>3){me.open=0;ref.child('peti').transaction(v=>v?undefined:{ids:[myId,mate.id]})}}
   else{me.open=0;say('Butuh 1 teman untuk membuka harta!')}
  }
@@ -294,7 +298,7 @@ function guide(){
  const k=.12,ox=710,oy=8;g.fillStyle='rgba(0,0,0,.55)';g.fillRect(ox,oy,W*k,H*k);
  for(const s of I)circle(ox+s.x*k,oy+s.y*k,s.r*k,s.gold?'#e8cf8e':'#777');
  for(const p of P)circle(ox+p.x*k,oy+p.y*k,p===me?5:3.5,p===me?'#fff':COL[TEAM?p.c%2:p.c]);
- text('v2 · pemain: '+P.length,ox+90,oy+H*k+16);
+ text('v3 · pemain: '+P.length,ox+90,oy+H*k+16);
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function toggle(p){
